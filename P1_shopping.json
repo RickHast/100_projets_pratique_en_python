@@ -1,0 +1,17 @@
+{
+    "Bal": [],
+    "Cel": [],
+    "Hospital": [],
+    "Pzl": {
+        "pen": {
+            "Price": 5,
+            "Count": 4,
+            "Total Price": 20
+        },
+        "pent": {
+            "Price": 5,
+            "Count": 4,
+            "Total Price": 20
+        }
+    }
+}
