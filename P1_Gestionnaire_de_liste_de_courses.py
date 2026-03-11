@@ -1,27 +1,47 @@
 import json
 import os
-from operator import itemgetter
+from typing import Optional
 
 # Project1: Shopping Manager
 
 shopping_json_file = "P1_shopping.json"
 
+def heading(
+        title: str,
+        width: int = 80,
+        border_char: str = "-",
+        title_char: Optional[str] = None
+    ):
+    title_char = title_char or border_char
+    border = border_char * width
+    padded_title = f" {title.strip()} ".center(width, title_char)
+    print(border)
+    print(padded_title)
+    print(border)
+
 
 def load_file():
     if os.path.exists(shopping_json_file):
-        with open(shopping_json_file, "r+") as f:
-            return json.load(f)
+        try:
+            with open(shopping_json_file, "r+") as f:
+                return json.load(f)
+        except (json.JSONDecodeError, IOError) as e:
+            print(f"Erreur de lecture JSON : {e}. Fichier ignoré.")
     else:
         return {}
 
 
 def save_file(shopping_dict):
-    shopping_save = dict(sorted(shopping_dict.items()))
-    with open(shopping_json_file, "w+", encoding="UTF-8") as f:
-        json.dump(shopping_save, f, indent=4)
+    try:
+        with open(shopping_json_file, "w+", encoding="UTF-8") as f:
+            json.dump(shopping_dict, f, indent=4)
+    except (json.JSONDecodeError, IOError) as e :
+        print(f"Erreur lors de la sauvegarde : {e}")
+        if ask_confirm("Réessayer ? (y/n) "):
+            save_file(shopping_dict)
 
 
-def confirm_y_n(sentence, error_sentence, yes_fontion, no_fonction):
+def ask_confirm(sentence: str, error_sentence: str = "ERROR: Only y or n"):
     while True:
         try:
             user_y_n_choice = input(sentence)
@@ -33,14 +53,10 @@ def confirm_y_n(sentence, error_sentence, yes_fontion, no_fonction):
         else:
             break
 
-    if user_y_n_choice == 'y':
-        yes_fontion()
+    if user_y_n_choice in ('y', 'n'):
+        return user_y_n_choice == 'y'
         
-    else:
-        no_fonction()
-
-    return
-        
+    print(error_sentence)
         
 
 def n_times(prompt, error_prompt):
@@ -110,9 +126,7 @@ def match_choice(prompt, match_dict):
 # -----------------------------------------------------------------------------------------------
 
 def AddShoppingList():
-    print("\n", "-"*80)
-    welcome = "Add shopping list"
-    print(f"\n {welcome:-^60}")
+    heading("Add shopping list", title_char="=")
 
     shopping_dict = load_file()
 
@@ -149,9 +163,7 @@ def AddShoppingList():
 
 
 def AddShoppingItems():
-    print("\n", "-"*80)
-    welcome = "Add shopping item"
-    print(f"\n {welcome:-^80}")
+    heading("Add shopping item", title_char="=")
 
     shopping_dict = load_file()
 
@@ -163,12 +175,10 @@ def AddShoppingItems():
     if add_items_list_name not in shopping_dict:
         print(f"This the {add_items_list_name} list doesn't exist !!")
 
-        confirm_y_n(
-            "Do you want to create this list? Yes(y) or No(n):    ", 
-            "ERROR: Please just enter yes(y) or no(n)", 
-            AddShoppingList, 
-            menu
-            )
+        if ask_confirm("Do you want to create this list? Yes(y) or No(n):    "):
+            AddShoppingList()
+        else:
+            menu()
             
     else:
         for x in range(nb_add_items):
@@ -190,30 +200,25 @@ def AddShoppingItems():
 
             if add_item_name in shopping_dict[add_items_list_name]:
                 print(f"This article '{add_item_name}' EXIST in the list !!")
-                confirm_y_n(
-                "Do you want to add new items? Yes(y) or No(n):    ", 
-                "ERROR: Please just enter yes(y) or no(n)", 
-                AddShoppingItems, 
-                menu)
+                if ask_confirm("Do you want to add new items? Yes(y) or No(n):    "):
+                    AddShoppingItems()
+                else:
+                    menu()
 
             shopping_dict[add_items_list_name].update({add_item_name: {"Price": item_price, "Count": item_count, "Total Price": total_price}})
 
     save_file(shopping_dict)
     print("\nYour Item(s) is/are added successfully !!\n\n")
 
-    confirm_y_n(
-        "Do you want to add new items? Yes(y) or No(n):    ", 
-        "ERROR: Please just enter yes(y) or no(n)", 
-        AddShoppingItems, 
-        menu
-    )
+    if ask_confirm("Do you want to add new items? Yes(y) or No(n):    "):
+        AddShoppingItems()
+    else:
+        menu()
 
 
 
 def AddShoppingListItem():
-    print("\n", "-"*80)
-    welcome = "Add shopping list or item"
-    print(f"\n {welcome:-^80}")
+    heading("Add shopping list or item", title_char="=")
 
     add_dict = {
         1: "Add new shopping List",
@@ -235,9 +240,7 @@ def AddShoppingListItem():
 
 
 def DeleteShoppingList():
-    print("\n", "-"*80)
-    welcome = "Delete shopping list"
-    print(f"\n {welcome:-^80}")
+    heading("Delete shopping list", title_char="=")
 
     shopping_dict = load_file()
     nb_delete_list = n_times("\nHow many list do you want to delete: ", "\nERROR: Enter a valid number superior than 0!!")
@@ -250,12 +253,10 @@ def DeleteShoppingList():
         if delete_list_name not in shopping_dict:
             print(f"\nThis the {delete_list_name} list doesn't exist !!\n\n")
 
-            confirm_y_n(
-                "Do you want to create this list? Yes(y) or No(n):    ", 
-                "ERROR: Please just enter yes(y) or no(n)", 
-                AddShoppingList, 
-                menu
-            )
+            if ask_confirm("Do you want to create this list? Yes(y) or No(n):    "):
+                AddShoppingList()
+            else:
+                menu()
 
         else:
             shopping_dict.pop(delete_list_name)
@@ -268,9 +269,7 @@ def DeleteShoppingList():
 
 
 def DeleteShoppingItems():
-    print("\n", "-"*80)
-    welcome = "Delete shopping item"
-    print(f"\n {welcome:-^80}")
+    heading("Delete shopping item", title_char="=")
 
     shopping_dict = load_file()
 
@@ -303,12 +302,10 @@ def DeleteShoppingItems():
             if delete_item_list_name not in shopping_dict:
                     print(f"\nThis the {delete_item_list_name} list doesn't exist !!\n")
 
-                    confirm_y_n(
-                        "Do you want to create this list? Yes(y) or No(n):    ", 
-                        "ERROR: Please just enter yes(y) or no(n)", 
-                        AddShoppingList, 
-                        menu
-                    )
+                    if ask_confirm("Do you want to create this list? Yes(y) or No(n):    "):
+                        AddShoppingList()
+                    else:
+                        menu()
                             
             else:
                 for x in range(nb_delete_item):   
@@ -330,9 +327,7 @@ def DeleteShoppingItems():
 
 
 def DeleteShoppingListItem():
-    print("\n", "-"*80)
-    welcome = "Delete shopping list or item"
-    print(f"\n {welcome:-^80}")
+    heading("Delete shopping list or item", title_char="=")
 
     delete_dict = {
         1: "Delete any List",
@@ -353,11 +348,8 @@ def DeleteShoppingListItem():
             return
 
 
-
 def DisplayShoppingListItem():
-    print("\n", "-"*80)
-    welcome = "Display shopping list or item"
-    print(f"\n {welcome:-^80}")
+    heading("Display shopping list or item", title_char="=")
 
     shopping_dict = load_file()
 
@@ -376,9 +368,15 @@ def DisplayShoppingListItem():
             for list_name in shopping_dict:
                 counter = 1
                 print(f"\n\t====== {list_name} ======")
-                for items in shopping_dict[list_name]:
-                    print(f"\t\t {counter} -----> {items}")
+                for items in shopping_dict[list_name] :
+                    print(f"\t {counter}. {items}:")
                     counter += 1
+                    for pct, v in shopping_dict[list_name][items].items() :
+                        if pct == "Price" or pct == "Total Price":
+                            print(f"\t\t{pct}: {v}€")
+                        else:
+                            print(f"\t\t{pct}: {v}")
+                    print()
                 
         case 2:
 
@@ -388,29 +386,29 @@ def DisplayShoppingListItem():
             if display_list_name not in shopping_dict:
                 print(f"\nThis the {display_list_name} list doesn't exist !!\n\n")
 
-                confirm_y_n(
-                    "Do you want to create this list? Yes(y) or No(n):    ", 
-                    "ERROR: Please just enter yes(y) or no(n)", 
-                    AddShoppingList, 
-                    menu
-                )
+                if ask_confirm("Do you want to create this list? Yes(y) or No(n):    "):
+                    AddShoppingList()
+                else:
+                    menu()
 
             else:
                 counter = 1
                 print(f"\n\t======= {display_list_name} =======")
-                for items in shopping_dict[display_list_name]:
-                    print(f"\t\t {counter} -----> {items}")
+                for items in shopping_dict[display_list_name] :
+                    print(f"\t {counter}. {items}:")
                     counter += 1
-
+                    for pct, v in shopping_dict[display_list_name][items].items() :
+                        if pct == "Price" or pct == "Total Price":
+                            print(f"\t\t{pct}: {v}€")
+                        else:
+                            print(f"\t\t{pct}: {v}")
+                    print()
     menu()
 
 
-
 def menu():
+    heading("Welcome in the Shopping Manager menu")
     while True:
-        print("-" * 80)
-        welcome = "Welcome in the Shopping Manager menu"
-        print(f" {welcome:-^80}")
 
         menu_dict = {
             1: "Add Shopping list/items",
@@ -422,13 +420,12 @@ def menu():
         for i, j in menu_dict.items():
             print(f"{i}: {j}")
 
-        
         try:
             user_menu_choice = int(input("\nEnter your choice here: "))
             if user_menu_choice not in menu_dict:
                 raise ValueError
         except ValueError:
-            print("\n\nERROR (Invalid Choice): Pick your choice int the list above !!")
+            print("\n\nERROR (Invalid Choice): Pick your choice int the list Below !!\n\n")
             continue
         else:
             if user_menu_choice == 1:
@@ -443,7 +440,6 @@ def menu():
             elif user_menu_choice == 4:
                 print("\nGoodbye and look forward to see you again !!\n\n")
                 break
-        
 
 
 if __name__ == '__main__':
